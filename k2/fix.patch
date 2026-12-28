@@ -1,0 +1,56 @@
+diff --git a/contracts/kinetic-router/src/router.rs b/contracts/kinetic-router/src/router.rs
+index 5b3ea8e..066c827 100644
+--- a/contracts/kinetic-router/src/router.rs
++++ b/contracts/kinetic-router/src/router.rs
+@@ -1278,4 +1278,14 @@ impl KineticRouterContract {
+ 
++            // An empty flag makes the health check do as much work as a real one
++            if a_token_balance(&env, &caller, &reserve_data)? == 0 {
++                return Err(KineticRouterError::InsufficientCollateral);
++            }
++
+             let mut user_config = storage::get_user_configuration(&env, &caller);
+-            user_config.set_using_as_collateral(k2_shared::safe_reserve_id(&env, reserve_data.id), true);
++            let reserve_id = k2_shared::safe_reserve_id(&env, reserve_data.id);
++            let is_new = !user_config.is_using_as_collateral(reserve_id) && !user_config.is_borrowing(reserve_id);
++            if is_new && user_config.count_active_reserves() >= storage::MAX_USER_RESERVES {
++                panic_with_error!(&env, UserReserveError::MaxUserReservesExceeded);
++            }
++            user_config.set_using_as_collateral(reserve_id, true);
+             storage::set_user_configuration(&env, &caller, &user_config);
+@@ -1306,2 +1316,23 @@ impl KineticRouterContract {
+ 
++    /// Clear collateral flags that have nothing behind them.
++    /// Permissionless: they add no value for the user, but can make their liquidation too expensive.
++    pub fn clear_empty_collateral_flags(
++        env: Env,
++        user: Address,
++        assets: Vec<Address>,
++    ) -> Result<(), KineticRouterError> {
++        storage::extend_instance_ttl(&env);
++        let mut user_config = storage::get_user_configuration(&env, &user);
++        for asset in assets.iter() {
++            let reserve_data = storage::get_reserve_data(&env, &asset)?;
++            let reserve_id = k2_shared::safe_reserve_id(&env, reserve_data.id);
++            if user_config.is_using_as_collateral(reserve_id) && a_token_balance(&env, &user, &reserve_data)? == 0 {
++                user_config.set_using_as_collateral(reserve_id, false);
++                env.events().publish((symbol_short!("coll"), user.clone(), asset), false);
++            }
++        }
++        storage::set_user_configuration(&env, &user, &user_config);
++        Ok(())
++    }
++
+     /// Get user account data
+@@ -1890 +1921,11 @@ impl KineticRouterContract {
+ 
++fn a_token_balance(env: &Env, user: &Address, reserve: &ReserveData) -> Result<u128, KineticRouterError> {
++    match env.try_invoke_contract::<i128, KineticRouterError>(
++        &reserve.a_token_address,
++        &Symbol::new(env, "balance_of_with_index"),
++        soroban_sdk::vec![env, user.into_val(env), reserve.liquidity_index.into_val(env)],
++    ) {
++        Ok(Ok(balance)) => Ok(safe_i128_to_u128(env, balance)),
++        _ => Err(KineticRouterError::TokenCallFailed),
++    }
++}

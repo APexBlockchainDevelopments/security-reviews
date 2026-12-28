@@ -1,0 +1,8 @@
+[package]
+name = "contest"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+soroban-sdk = { version = "=23.5.3", features = ["testutils"] }

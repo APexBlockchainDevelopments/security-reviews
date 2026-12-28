@@ -9,6 +9,33 @@ permissions:
   contents: read
 
 jobs:
+  k2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: k2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: stellar/stellar-cli@60f7458e7ecffddf2f2d91dc6d0d2db4fab03ecc # v26.0.0
+        with:
+          version: 26.0.0
+      - name: Rust
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component clippy,rustfmt --target wasm32v1-none
+          rustup default 1.95.0
+
+      - name: Format
+        run: cargo fmt --check
+      - name: Compile K2's contracts, with and without the fix
+        run: ./build-contracts.sh
+      - name: Lint
+        run: cargo clippy --locked --all-targets -- --deny warnings
+      - name: During the contest, and today
+        run: cargo test --locked
+
   fzilla:
     runs-on: ubuntu-latest
     timeout-minutes: 10

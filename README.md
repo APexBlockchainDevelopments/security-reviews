@@ -4,8 +4,32 @@ Smart contract reviews by Austin Patkos, [Apex Offensive](https://apexoffensive.
 
 | Review | What it is | Result |
 |---|---|---|
+| [**K2**](k2/REPORT.md) | A lending protocol on Stellar, written in Rust. From Code4rena's contest in April 2026, with a new proof and a fix from December 2026. | 1 high |
 | [**FZilla**](fzilla/REPORT.md) | An exchange that is live on Filecoin, copied from PancakeSwap V2. Reviewed in March 2024, redone in December 2026. | 1 medium, 2 low, 3 informational |
 | [**Loan marketplace**](https://github.com/APexBlockchainDevelopments/Decentralized-Loan-Market-Place/blob/main/audit/REPORT.md) | My own lending contract. 10 of the 11 findings are fixed, with a proof that it always holds the collateral of every active loan. | 2 critical, 1 high, 4 medium, 4 low |
+
+## K2
+
+Borrowers could flag assets as collateral that they don't have. Every flag makes a liquidation more expensive, and with ten of them it needed more memory than Stellar allows. 79 people and teams found this in the contest, and I'm one of them. The proof here is new. It also shows what has changed since: Stellar got more generous in September 2026, and now it takes 46 flags.
+
+| | |
+|---|---|
+| [`REPORT.md`](k2/REPORT.md) | The bug, what it takes, and the fix |
+| [`contest/`](k2/contest/tests/h12.rs) | Tests with the version of Soroban that K2 uses |
+| [`today/`](k2/today/tests/h12.rs) | The same loans on Stellar as it is now |
+| [`market.rs`](k2/market.rs) | A small lending market made of K2's compiled contracts |
+| [`fix.patch`](k2/fix.patch) | The fix |
+
+You need Rust and the [Stellar CLI](https://developers.stellar.org/docs/tools/cli/install-cli) 26.0.0.
+
+```bash
+git clone --depth 1 https://github.com/APexBlockchainDevelopments/security-reviews
+cd security-reviews/k2
+
+rustup toolchain install 1.95.0 --profile minimal --target wasm32v1-none
+./build-contracts.sh    # downloads K2's code from Code4rena and compiles it, with and without the fix
+cargo test
+```
 
 ## FZilla
 
