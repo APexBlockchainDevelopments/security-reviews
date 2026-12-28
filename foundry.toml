@@ -1,0 +1,24 @@
+[profile.default]
+src = "fzilla/simulate"
+test = "fzilla/test"
+libs = ["lib"]
+solc_version = "0.8.30"
+evm_version = "paris"
+optimizer = true
+fs_permissions = [{ access = "read", path = "fzilla/state" }]
+
+# When the saved copy of the live contracts was made: December 27, 2026, 17:30 UTC
+chain_id = 314
+block_number = 6669540
+block_timestamp = 1798392600
+
+[fuzz]
+runs = 5000
+
+[invariant]
+runs = 200
+depth = 100
+fail_on_revert = true
+
+[lint]
+lint_on_build = false

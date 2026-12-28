@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # started by hand, it also runs on Filecoin as it is now
+
+permissions:
+  contents: read
+
+jobs:
+  fzilla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.7.1
+
+      - name: Format
+        run: forge fmt --check
+      - name: On the saved copy of the live contracts
+        run: forge test
+      - name: On Filecoin as it is now
+        if: github.event_name == 'workflow_dispatch'
+        run: forge test --fork-url https://api.node.glif.io/rpc/v1
+      - name: On a Filecoin node
+        if: github.event_name == 'workflow_dispatch'
+        run: fzilla/simulate/run.sh
